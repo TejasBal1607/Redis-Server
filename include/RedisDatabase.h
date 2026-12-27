@@ -24,8 +24,8 @@ class RedisDatabase {
 
         bool dump(const std::string& filename);
         bool load(const std::string& filename);
-
         bool flushAll();
+
         void set(const std::string& key, const std::string& value);
         bool get(const std::string& key, std::string& value);
         std::vector<std::string> keys();
@@ -34,6 +34,14 @@ class RedisDatabase {
         bool expire(const std::string& key, int seconds);
         bool rename(const std::string& oldKey, const std::string& newKey);
 
+        ssize_t llen(const std::string& key);
+        void lpush(const std::string& key, const std::string& values);
+        void rpush(const std::string& key, const std::string& values);
+        bool lpop(const std::string& key, std::string& value);
+        bool rpop(const std::string& key, std::string& value);
+        int lrem(const std::string& key, int count, const std::string& value);
+        bool lindex(const std::string& key, int index, std::string& value);
+        bool lset(const std::string& key, int index, std::string& value);
 };
 
 #endif

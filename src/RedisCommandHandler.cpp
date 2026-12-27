@@ -5,6 +5,7 @@
 #include <sstream>
 #include <algorithm>
 #include <iostream>
+#include <sys/types.h>
 
 //RESP parser
 std::vector<std::string> parseRESPCommand(const std::string& input){
@@ -150,6 +151,108 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             }
             else{
                 response << "-Error: RENAME failed\r\n";
+            }
+        }
+    }
+    else if(cmd == "LLEN"){
+        if(tokens.size() < 2){
+            response << "-Error: LLEN requires a key\r\n";
+        }
+        else{
+            ssize_t len = db.llen(tokens[1]);
+            response << ":" << std::to_string(len) << "\r\n";
+        }
+    }
+    else if(cmd == "LPUSH"){
+        if(tokens.size() < 3){
+            response << "-Error: LPUSH requires a key and at least one value\r\n";
+        }
+        else{
+            db.lpush(tokens[1], tokens[2]);
+            response << ":1\r\n";
+        }
+    }
+    else if(cmd == "RPUSH"){
+        if(tokens.size() < 3){
+            response << "-Error: RPUSH requires a key and at least one value\r\n";
+        }
+        else{
+            db.rpush(tokens[1], tokens[2]);
+            response << ":1\r\n";
+        }
+    }
+    else if(cmd == "LPOP"){
+        if(tokens.size() < 2){
+            response << "-Error: LPOP requires a key\r\n";
+        }
+        else{
+            std::string value;
+            if(db.lpop(tokens[1], value)){
+                response << "$" << value.size() << "\r\n" << value << "\r\n";
+            }
+            else{
+                response << "$-1\r\n"; // Null bulk string
+            }
+        }
+    }
+    else if(cmd == "RPOP"){
+        if(tokens.size() < 2){
+            response << "-Error: RPOP requires a key\r\n";
+        }
+        else{
+            std::string value;
+            if(db.rpop(tokens[1], value)){
+                response << "$" << value.size() << "\r\n" << value << "\r\n";
+            }
+            else{
+                response << "$-1\r\n"; // Null bulk string
+            }
+        }
+    }
+    else if(cmd == "LREM"){
+        if(tokens.size() < 4){
+            response << "-Error: LREM requires a key, a count, and a value\r\n";
+        }
+        else{
+            try{
+                int removed = db.lrem(tokens[1], std::stoi(tokens[2]), tokens[3]);
+                response << ":" << removed << "\r\n";
+            }
+            catch(const std::exception& e){
+                response << "-Error: Invalid count for LREM\r\n";
+            }
+        }
+    }
+    else if(cmd == "LINDEX"){
+        if(tokens.size() < 3){
+            response << "-Error: LINDEX requires a key and an index\r\n";
+        }
+        else{
+            try{
+                std::string value;
+                if(db.lindex(tokens[1], std::stoi(tokens[2]), value)){
+                    response << "$" << value.size() << "\r\n" << value << "\r\n";
+                }
+                else{
+                    response << "$-1\r\n"; // Null bulk string
+                }
+            }
+            catch(const std::exception& e){
+                response << "-Error: Invalid index for LINDEX\r\n";
+            }
+        }
+    }
+    else if(cmd == "LSET"){
+        if(tokens.size() < 4){
+            response << "-Error: LSET requires a key, an index, and a value\r\n";
+        }
+        else{
+            std::string value = tokens[3];
+            if(db.lset(tokens[1], std::stoi(tokens[2]), value)){
+                response << "+OK\r\n";
+            }
+            else{
+                response << "-Error: LSET failed\r\n";
             }
         }
     }
