@@ -68,6 +68,90 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
         response << "+PONG\r\n";
     }
     else if(cmd == "ECHO"){
+        if(tokens.size() < 2){
+            response << "-Error: ECHO requires a message\r\n";
+        }
+        else{
+            response << "+" << tokens[1] << "\r\n";
+        }
+    }
+    else if(cmd == "FLUSHALL"){
+        db.flushAll();
+        response << "+OK\r\n";
+    }
+    else if(cmd == "SET"){
+        if(tokens.size() < 3){
+            response << "-Error: SET requires a key and a value\r\n";
+        }
+        else{
+            db.set(tokens[1], tokens[2]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "GET"){
+        if(tokens.size() < 2){
+            response << "-Error: GET requires a key\r\n";
+        }
+        else{
+            std::string value;
+            if(db.get(tokens[1], value)){
+                response << "$" << value.size() << "\r\n" << value << "\r\n";
+            }
+            else{
+                response << "$-1\r\n"; // Null bulk string
+            }
+        }
+    }
+    else if(cmd == "KEYS"){
+        auto allKeys = db.keys();
+        response << "*" << allKeys.size() << "\r\n";
+        for(const auto& key : allKeys){
+            response << "$" << key.size() << "\r\n" << key << "\r\n";
+        }
+    }
+    else if(cmd == "TYPE"){
+        if(tokens.size() < 2){
+            response << "-Error: TYPE requires a key\r\n";
+        }
+        else{
+            std::string type = db.type(tokens[1]);
+            response << "+" << type << "\r\n";
+        }
+    }
+    else if(cmd == "DEL"){
+        if(tokens.size() < 2){
+            response << "-Error: DEL requires a key\r\n";
+        }
+        else{
+            bool deleted = db.del(tokens[1]);
+            response << ":" << (deleted ? 1 : 0) << "\r\n"; // Integer reply
+        }
+    }
+    else if(cmd == "EXPIRE"){
+        if(tokens.size() < 3){
+            response << "-Error: EXPIRE requires a key and a timeout\r\n";
+        }
+        else{
+            if(db.expire(tokens[1], std::stoi(tokens[2]))){
+                response << "+OK\r\n";
+            }
+            else{
+                response << "-Error: EXPIRE failed\r\n";
+            }
+        }
+    }
+    else if(cmd == "RENAME"){
+        if(tokens.size() < 3){
+            response << "-Error: RENAME requires an old key and a new key\r\n";
+        }
+        else{
+            if(db.rename(tokens[1], tokens[2])){
+                response << "+OK\r\n";
+            }
+            else{
+                response << "-Error: RENAME failed\r\n";
+            }
+        }
     }
     else{
         response << "-Error: Unknown command '" << cmd << "'\r\n";

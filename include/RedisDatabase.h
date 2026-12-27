@@ -4,6 +4,8 @@
 #include <string>
 #include <mutex>
 #include <unordered_map>
+#include <chrono>
+#include <vector>
 
 class RedisDatabase {
     private:
@@ -15,12 +17,23 @@ class RedisDatabase {
         std::unordered_map<std::string, std::string> kv_data;
         std::unordered_map<std::string, std::vector<std::string>> list_data;
         std::unordered_map<std::string, std::unordered_map<std::string, std::string>> hash_data;
+        std::unordered_map<std::string, std::chrono::steady_clock::time_point> expiry_map;
 
     public:
         static RedisDatabase& getInstance();
 
         bool dump(const std::string& filename);
         bool load(const std::string& filename);
+
+        bool flushAll();
+        void set(const std::string& key, const std::string& value);
+        bool get(const std::string& key, std::string& value);
+        std::vector<std::string> keys();
+        std::string type(const std::string& key);
+        bool del(const std::string& key);
+        bool expire(const std::string& key, int seconds);
+        bool rename(const std::string& oldKey, const std::string& newKey);
+
 };
 
 #endif

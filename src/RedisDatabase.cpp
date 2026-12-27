@@ -80,3 +80,11 @@ bool RedisDatabase::load(const std::string& filename) {
 
     return true;
 }
+
+bool RedisDatabase::flushAll() {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    kv_data.clear();
+    list_data.clear();
+    hash_data.clear();
+    return true;
+}
