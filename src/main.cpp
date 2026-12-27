@@ -11,6 +11,13 @@ int main(int argc, char* argv[]) {
     if (argc > 1) {
         port = std::stoi(argv[1]);
     }
+    if(RedisDatabase::getInstance().load("dump.my_rdb")){
+        std::cout << "Database loaded from dump.my_rdb successfully.\n";
+    }
+    else{
+        std::cerr << "Error: Failed to load database from dump.my_rdb, Starting with empty database.\n";
+    }
+
     RedisServer server(port);
     std::cout << "Starting Redis server on port " << port << "\n";
     

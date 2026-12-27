@@ -1,3 +1,4 @@
 *.exe
 my_redis
 build/
+*.my_rdb

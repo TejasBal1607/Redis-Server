@@ -34,6 +34,12 @@ RedisServer::RedisServer(int port) : port(port), server_socket(-1), running(true
 void RedisServer::shutdown() {
     running = false;
     if (server_socket != -1) {
+        if(RedisDatabase::getInstance().dump("dump.my_rdb")){
+            std::cout << "Database dumped to dump.my_rdb successfully.\n";
+        }
+        else{
+            std::cerr << "Error: Failed to dump database to dump.my_rdb\n";
+        }
         close(server_socket);
         server_socket = -1;
     }
