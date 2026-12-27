@@ -2,6 +2,8 @@
 #define REDIS_DATABASE_H
 
 #include <string>
+#include <mutex>
+#include <unordered_map>
 
 class RedisDatabase {
     private:
@@ -9,6 +11,10 @@ class RedisDatabase {
         ~RedisDatabase() = default;
         RedisDatabase(const RedisDatabase&) = delete;
         RedisDatabase& operator=(const RedisDatabase&) = delete;
+        std::mutex db_mutex;
+        std::unordered_map<std::string, std::string> kv_data;
+        std::unordered_map<std::string, std::vector<std::string>> list_data;
+        std::unordered_map<std::string, std::unordered_map<std::string, std::string>> hash_data;
 
     public:
         static RedisDatabase& getInstance();
