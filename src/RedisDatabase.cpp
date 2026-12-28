@@ -199,7 +199,6 @@ bool RedisDatabase::lpop(const std::string& key, std::string& value) {
     return false;
 }
 
-
 bool RedisDatabase::rpop(const std::string& key, std::string& value) {
     std::lock_guard<std::mutex> lock(db_mutex);
     auto it = list_data.find(key);

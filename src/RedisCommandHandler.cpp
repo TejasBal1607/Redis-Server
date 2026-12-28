@@ -64,7 +64,7 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
     std::ostringstream response;
 
     RedisDatabase& db = RedisDatabase::getInstance();
-
+    //BASIC COMMANDS
     if(cmd == "PING"){
         response << "+PONG\r\n";
     }
@@ -80,6 +80,24 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
         db.flushAll();
         response << "+OK\r\n";
     }
+    else if(cmd == "DUMP"){
+        if(db.dump("dump.my_rdb")){
+            response << "+OK\r\n";
+        }
+        else{
+            response << "-Error: Failed to dump database to dump.my_rdb\r\n";
+        }
+    }
+    else if(cmd == "LOAD"){
+        if(db.load("dump.my_rdb")){
+            response << "+OK\r\n";
+        }
+        else{
+            response << "-Error: Failed to load database from dump.my_rdb\r\n";
+        }
+    }
+    
+    //KEY-VALUE OPERATIONS
     else if(cmd == "SET"){
         if(tokens.size() < 3){
             response << "-Error: SET requires a key and a value\r\n";
@@ -154,6 +172,8 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             }
         }
     }
+    
+    //LIST OPERATIONS
     else if(cmd == "LLEN"){
         if(tokens.size() < 2){
             response << "-Error: LLEN requires a key\r\n";
@@ -254,6 +274,89 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             else{
                 response << "-Error: LSET failed\r\n";
             }
+        }
+    }
+    
+    //HASH OPERATIONS
+    else if(cmd == "HSET"){
+        if(tokens.size() < 4){
+            response << "-Error: HSET requires a key, a field, and a value\r\n";
+        }
+        else{
+            db.hset(tokens[1], tokens[2], tokens[3]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HGET"){
+        if(tokens.size() < 3){
+            response << "-Error: HGET requires a key and a field\r\n";
+        }
+        else{
+            db.hget(tokens[1], tokens[2]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HEXISTS"){
+        if(tokens.size() < 3){
+            response << "-Error: HEXISTS requires a key and a field\r\n";
+        }
+        else{
+            db.hexists(tokens[1], tokens[2]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HDEL"){
+        if(tokens.size() < 3){
+            response << "-Error: HDEL requires a key and a field\r\n";
+        }
+        else{
+            db.hdel(tokens[1], tokens[2]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HKEYS"){
+        if(tokens.size() < 2){
+            response << "-Error: HKEYS requires a key=\r\n";
+        }
+        else{
+            db.hkeys(tokens[1]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HVALS"){
+        if(tokens.size() < 2){
+            response << "-Error: HVALS requires a key\r\n";
+        }
+        else{
+            db.hget(tokens[1]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HGETALL"){
+        if(tokens.size() < 2){
+            response << "-Error: HGETALL requires a key\r\n";
+        }
+        else{
+            db.hgetall(tokens[1]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HLEN"){
+        if(tokens.size() < 2){
+            response << "-Error: HLEN requires a key\r\n";
+        }
+        else{
+            db.hlen(tokens[1], tokens[2]);
+            response << "+OK\r\n";
+        }
+    }
+    else if(cmd == "HMSET"){
+        if(tokens.size() < 4 || tokens.size()%2 == 1){
+            response << "-Error: HMSET requires a key and field-value pairs\r\n";
+        }
+        else{
+            db.hmset(tokens[1], tokens[2], tokens[3]);
+            response << "+OK\r\n";
         }
     }
     else{
