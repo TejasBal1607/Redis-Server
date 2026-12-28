@@ -280,6 +280,18 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             }
         }
     }
+    else if(cmd == "LGET"){
+        if(tokens.size() < 2){
+            response << "-Error: LSET requires a key";
+        }
+        else{
+            auto elements = db.lget(tokens[1]);
+            response << "*" << elements.size() << "\r\n";
+            for(const auto& e : elements){
+                response << "$" << e.size() << "\r\n" << e << "\r\n";
+            }
+        }
+    }
     
     //HASH OPERATIONS
     else if(cmd == "HSET"){

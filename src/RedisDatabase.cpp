@@ -298,6 +298,15 @@ bool RedisDatabase::lset(const std::string& key, int index, std::string& value) 
     return false;
 }
 
+std::vector<std::string> RedisDatabase::lget(const std::string& key){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if(it != list_data.end()){
+        return it->second;
+    }
+    return {};
+}
+
 //HASH OPERATION
 
 bool RedisDatabase::hset(const std::string& key, const std::string& field, const std::string& value){

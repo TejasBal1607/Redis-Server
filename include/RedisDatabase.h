@@ -44,6 +44,7 @@ class RedisDatabase {
         int lrem(const std::string& key, int count, const std::string& value);
         bool lindex(const std::string& key, int index, std::string& value);
         bool lset(const std::string& key, int index, std::string& value);
+        std::vector<std::string> lget(const std::string& key);
 
         bool hset(const std::string& key, const std::string& field, const std::string& value);
         bool hget(const std::string& key, const std::string& field, std::string& value);
