@@ -3,6 +3,7 @@
 #include <mutex>
 #include <fstream>
 #include <sstream>
+#include <algorithm>
 
 RedisDatabase& RedisDatabase::getInstance() {
     static RedisDatabase instance;
@@ -165,3 +166,115 @@ bool RedisDatabase::rename(const std::string& oldKey, const std::string& newKey)
     }
     return false;
 }
+
+//LIST OPERATIONS
+
+ssize_t RedisDatabase::llen(const std::string& key) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it != list_data.end()) {
+        return it->second.size();
+    }
+    return -1;
+}
+
+void RedisDatabase::lpush(const std::string& key, const std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    list_data[key].insert(list_data[key].begin(), value);
+}
+
+void RedisDatabase::rpush(const std::string& key, const std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    list_data[key].push_back(value);
+}
+
+bool RedisDatabase::lpop(const std::string& key, std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it != list_data.end() && !it->second.empty()) {
+        value = it->second.front();
+        it->second.erase(it->second.begin());
+        return true;
+    }
+    return false;
+}
+
+
+bool RedisDatabase::rpop(const std::string& key, std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it != list_data.end() && !it->second.empty()) {
+        value = it->second.back();
+        it->second.pop_back();
+        return true;
+    }
+    return false;
+}
+
+int RedisDatabase::lrem(const std::string& key, int count, const std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it == list_data.end()) return 0;
+    int removed = 0;
+    auto& list = it->second;
+    if(count == 0){
+        auto new_end = std::remove(list.begin(), list.end(), value);
+        removed = std::distance(new_end, list.end());
+        list.erase(new_end, list.end());
+    }
+    else if(count > 0){
+        for(auto it = list.begin(); it != list.end() && removed < count; ){
+            if(*it == value){
+                it = list.erase(it);
+                removed++;
+            }
+            else{
+                ++it;
+            }
+        }
+    }
+    else{
+        for(auto riter = list.rbegin(); riter != list.rend() && removed < -count; ){
+            if(*riter == value){
+                auto fwd_iter = std::next(riter).base();
+                --fwd_iter;
+                fwd_iter = list.erase(fwd_iter);
+                removed++;
+                riter = std::reverse_iterator<std::vector<std::string>::iterator>(fwd_iter);
+            }
+            else{
+                ++riter;
+            }
+        }
+    }
+    return removed;
+}
+
+bool RedisDatabase::lindex(const std::string& key, int index, std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it != list_data.end()) {
+        const auto& list = it->second;
+        if (index < 0) index += list.size();
+        if (index >= 0 && index < static_cast<int>(list.size())) {
+            value = list[index];
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RedisDatabase::lset(const std::string& key, int index, std::string& value) {
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = list_data.find(key);
+    if (it != list_data.end()) {
+        auto& list = it->second;
+        if (index < 0) index += list.size();
+        if (index >= 0 && index < static_cast<int>(list.size())) {
+            list[index] = value;
+            return true;
+        }
+    }
+    return false;
+}
+

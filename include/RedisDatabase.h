@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <chrono>
 #include <vector>
+#include <sys/types.h>
 
 class RedisDatabase {
     private:
