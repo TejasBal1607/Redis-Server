@@ -143,7 +143,7 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
         }
         else{
             bool deleted = db.del(tokens[1]);
-            response << ":" << (deleted ? 1 : 0) << "\r\n"; // Integer reply
+            response << ":" << (deleted ? 1 : 0) << "\r\n";
         }
     }
     else if(cmd == "EXPIRE"){
@@ -292,8 +292,13 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HGET requires a key and a field\r\n";
         }
         else{
-            db.hget(tokens[1], tokens[2]);
-            response << "+OK\r\n";
+            std::string value;
+            if(db.hget(tokens[1], tokens[2],value)){
+                response << "$" + std::to_string(value.size()) + "\r\n" + value + "\r\n";
+            }
+            else{
+                response << "$-1\r\n";
+            }
         }
     }
     else if(cmd == "HEXISTS"){
@@ -301,8 +306,8 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HEXISTS requires a key and a field\r\n";
         }
         else{
-            db.hexists(tokens[1], tokens[2]);
-            response << "+OK\r\n";
+            bool exists = db.hexists(tokens[1], tokens[2]);
+            response << ":" << (exists? 1 : 0) << "\r\n";
         }
     }
     else if(cmd == "HDEL"){
@@ -310,8 +315,8 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HDEL requires a key and a field\r\n";
         }
         else{
-            db.hdel(tokens[1], tokens[2]);
-            response << "+OK\r\n";
+            bool deleted = db.hdel(tokens[1], tokens[2]);
+            response << ":" << (deleted ? 1 : 0) << "\r\n";
         }
     }
     else if(cmd == "HKEYS"){
@@ -319,8 +324,11 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HKEYS requires a key=\r\n";
         }
         else{
-            db.hkeys(tokens[1]);
-            response << "+OK\r\n";
+            auto allHKeys = db.hkeys(tokens[1]);
+            response << "*" << allHKeys.size() << "\r\n";
+            for(const auto& hkey : allHKeys){
+                response << "$" << hkey.size() << "\r\n" << hkey << "\r\n";
+            }
         }
     }
     else if(cmd == "HVALS"){
@@ -328,8 +336,11 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HVALS requires a key\r\n";
         }
         else{
-            db.hget(tokens[1]);
-            response << "+OK\r\n";
+            auto allHVals = db.hvals(tokens[1]);
+            response << "*" << allHVals.size() << "\r\n";
+            for(const auto& hval : allHVals){
+                response << "$" << hval.size() << "\r\n" << hval << "\r\n";
+            }
         }
     }
     else if(cmd == "HGETALL"){
@@ -337,8 +348,12 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HGETALL requires a key\r\n";
         }
         else{
-            db.hgetall(tokens[1]);
-            response << "+OK\r\n";
+            auto hash = db.hgetall(tokens[1]);
+            response << "*" << hash.size()*2 << "\r\n";
+            for(const auto& pair : hash){
+                response << "$" << pair.first.size() << "\r\n" << pair.first << "\r\n";
+                response << "$" << pair.second.size() << "\r\n" << pair.second << "\r\n";
+            }
         }
     }
     else if(cmd == "HLEN"){
@@ -346,8 +361,8 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HLEN requires a key\r\n";
         }
         else{
-            db.hlen(tokens[1], tokens[2]);
-            response << "+OK\r\n";
+            ssize_t len = db.hlen(tokens[1]);
+            response << ":" << len << "\r\n";
         }
     }
     else if(cmd == "HMSET"){
@@ -355,7 +370,11 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: HMSET requires a key and field-value pairs\r\n";
         }
         else{
-            db.hmset(tokens[1], tokens[2], tokens[3]);
+            std::vector<std::pair<std::string, std::string>> fieldValues;
+            for(size_t i =2; i<tokens.size(); i+= 2){
+                fieldValues.emplace_back(tokens[i], tokens[i+1]);
+            }
+            db.hmset(token[1], fieldValues)
             response << "+OK\r\n";
         }
     }
