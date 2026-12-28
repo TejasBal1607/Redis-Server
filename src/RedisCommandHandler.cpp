@@ -188,7 +188,9 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: LPUSH requires a key and at least one value\r\n";
         }
         else{
-            db.lpush(tokens[1], tokens[2]);
+            for(size_t i=2; i<tokens.size(); i++){
+                db.lpush(tokens[1], tokens[i]);
+            }
             response << ":1\r\n";
         }
     }
@@ -197,7 +199,9 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: RPUSH requires a key and at least one value\r\n";
         }
         else{
-            db.rpush(tokens[1], tokens[2]);
+            for(size_t i=2; i<tokens.size(); i++){
+                db.rpush(tokens[1], tokens[i]);
+            }
             response << ":1\r\n";
         }
     }

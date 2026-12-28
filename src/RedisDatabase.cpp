@@ -91,6 +91,8 @@ bool RedisDatabase::flushAll() {
     return true;
 }
 
+//KEY-VALUE OPERATIONS
+
 void RedisDatabase::set(const std::string& key, const std::string& value) {
     std::lock_guard<std::mutex> lock(db_mutex);
     kv_data[key] = value;
@@ -98,6 +100,7 @@ void RedisDatabase::set(const std::string& key, const std::string& value) {
 
 bool RedisDatabase::get(const std::string& key, std::string& value) {
     std::lock_guard<std::mutex> lock(db_mutex);
+    purgeExpired();
     auto it = kv_data.find(key);
     if (it != kv_data.end()) {
         value = it->second;
@@ -108,6 +111,7 @@ bool RedisDatabase::get(const std::string& key, std::string& value) {
 
 std::vector<std::string> RedisDatabase::keys() {
     std::lock_guard<std::mutex> lock(db_mutex);
+    purgeExpired();
     std::vector<std::string> allKeys;
     for (const auto& kv : kv_data) {
         allKeys.push_back(kv.first);
@@ -123,6 +127,7 @@ std::vector<std::string> RedisDatabase::keys() {
 
 std::string RedisDatabase::type(const std::string& key) {
     std::lock_guard<std::mutex> lock(db_mutex);
+    purgeExpired();
     if (kv_data.find(key) != kv_data.end()) return "string";
     if (list_data.find(key) != list_data.end()) return "list";
     if (hash_data.find(key) != hash_data.end()) return "hash";
@@ -131,6 +136,7 @@ std::string RedisDatabase::type(const std::string& key) {
 
 bool RedisDatabase::del(const std::string& key) {
     std::lock_guard<std::mutex> lock(db_mutex);
+    purgeExpired();
     bool removed = false;
     removed |= kv_data.erase(key) > 0;
     removed |= list_data.erase(key) > 0;
@@ -140,11 +146,26 @@ bool RedisDatabase::del(const std::string& key) {
 
 bool RedisDatabase::expire(const std::string& key, int seconds) {
     std::lock_guard<std::mutex> lock(db_mutex);
+    purgeExpired();
     if (kv_data.find(key) != kv_data.end() || list_data.find(key) != list_data.end() || hash_data.find(key) != hash_data.end()) {
         expiry_map[key] = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
         return true;
     }
     return false;
+}
+
+void RedisDatabase::purgeExpired(){
+    auto now = std::chrono::steady_clock::now();
+    for(auto it = expiry_map.begin(); it != expiry_map.end();){
+        if(now > it->second){
+            kv_data.erase(it->first);
+            list_data.erase(it->first);
+            hash_data.erase(it->first);
+        }
+        else{
+            it++;
+        }
+    }
 }
 
 bool RedisDatabase::rename(const std::string& oldKey, const std::string& newKey) {
