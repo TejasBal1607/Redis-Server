@@ -277,3 +277,88 @@ bool RedisDatabase::lset(const std::string& key, int index, std::string& value) 
     return false;
 }
 
+//HASH OPERATION
+
+bool RedisDatabase::hset(const std::string& key, const std::string& field, const std::string& value){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    hash_data[key][field] = value;
+    return true;
+}
+
+bool RedisDatabase::hget(const std::string& key, const std::string& field, std::string& value){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = hash_data.find(key);
+    if(it != hash_data.end()){
+        auto f = it->second.find(field);
+        if(f != it->second.end()){
+            value = f->second;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RedisDatabase::hexists(const std::string& key, const std::string& field){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = hash_data.find(key);
+    if(it != hash_data.end()){
+        return it->second.find(field) != it->second.end();
+    }
+    return false;
+}
+
+bool RedisDatabase::hdel(const std::string& key, const std::string& field){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = hash_data.find(key);
+    if(it != hash_data.end()){
+        return it->second.erase(field);
+    }
+    return false;
+}
+
+std::unordered_map<std::string, std::string> RedisDatabase::hgetall(const std::string& key){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    if(hash_data.find(key) != hash_data.end()){
+        return hash_data[key];
+    }
+    return {};
+}
+
+std::vector<std::string> RedisDatabase::hkeys(const std::string& key){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    std::vector<std::string> fields;
+    auto it = hash_data.find(key);
+    if(it != hash_data.end()){
+        for(const auto& pair : it->second){
+            fields.push_back(pair.first);
+        }
+    }
+    return fields;
+}
+
+std::vector<std::string> RedisDatabase::hvals(const std::string& key){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    std::vector<std::string> values;
+    auto it = hash_data.find(key);
+    if(it != hash_data.end()){
+        for(const auto& pair : it->second){
+            values.push_back(pair.second);
+        }
+    }
+    return values;
+}
+
+ssize_t RedisDatabase::hlen(const std::string& key){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    auto it = hash_data.find(key);
+    return (it != hash_data.end()) ? it->second.size() : 0;
+}
+
+bool RedisDatabase::hmset(const std::string& key, const std::vector<std::pair<std::string, std::string>>& fieldValues){
+    std::lock_guard<std::mutex> lock(db_mutex);
+    for(const auto& pair : fieldValues){
+        hash_data[key][pair.first] = pair.second;
+    }
+    return true;
+}
+

@@ -374,7 +374,7 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             for(size_t i =2; i<tokens.size(); i+= 2){
                 fieldValues.emplace_back(tokens[i], tokens[i+1]);
             }
-            db.hmset(token[1], fieldValues)
+            db.hmset(tokens[1], fieldValues);
             response << "+OK\r\n";
         }
     }

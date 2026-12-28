@@ -7,7 +7,6 @@
 #include <chrono>
 #include <vector>
 #include <sys/types.h>
-#include <pair>
 
 class RedisDatabase {
     private:
@@ -49,11 +48,11 @@ class RedisDatabase {
         bool hget(const std::string& key, const std::string& field, std::string& value);
         bool hexists(const std::string& key, const std::string& field);
         bool hdel(const std::string& key, const std::string& field);
-        std::unordered_map<std::string, std::string> hgetall(const std::string& key, const std::string& field);
+        std::unordered_map<std::string, std::string> hgetall(const std::string& key);
         std::vector<std::string> hkeys(const std::string& key);
         std::vector<std::string> hvals(const std::string& key);
         ssize_t hlen(const std::string& key);
-        bool hmset(const std::string& key, const std::vector<std::pair<std::string, std::string>>);
+        bool hmset(const std::string& key, const std::vector<std::pair<std::string, std::string>>& fieldValues);
 
 };
 
