@@ -161,6 +161,7 @@ void RedisDatabase::purgeExpired(){
             kv_data.erase(it->first);
             list_data.erase(it->first);
             hash_data.erase(it->first);
+            it = expiry_map.erase(it);
         }
         else{
             it++;
@@ -256,7 +257,7 @@ int RedisDatabase::lrem(const std::string& key, int count, const std::string& va
     else{
         for(auto riter = list.rbegin(); riter != list.rend() && removed < -count; ){
             if(*riter == value){
-                auto fwd_iter = std::next(riter).base();
+                auto fwd_iter = riter.base();
                 --fwd_iter;
                 fwd_iter = list.erase(fwd_iter);
                 removed++;
