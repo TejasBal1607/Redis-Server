@@ -151,11 +151,16 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: EXPIRE requires a key and a timeout\r\n";
         }
         else{
-            if(db.expire(tokens[1], std::stoi(tokens[2]))){
-                response << "+OK\r\n";
+            try{
+                if(db.expire(tokens[1], std::stoi(tokens[2]))){
+                    response << "+OK\r\n";
+                }
+                else{
+                    response << "-Error: EXPIRE failed\r\n";
+                }
             }
-            else{
-                response << "-Error: EXPIRE failed\r\n";
+            catch(const std::exception& e){
+                response << "-Error: Invalid Timeout\r\n";
             }
         }
     }
@@ -271,18 +276,23 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
             response << "-Error: LSET requires a key, an index, and a value\r\n";
         }
         else{
-            std::string value = tokens[3];
-            if(db.lset(tokens[1], std::stoi(tokens[2]), value)){
-                response << "+OK\r\n";
+            try{
+                std::string value = tokens[3];
+                if(db.lset(tokens[1], std::stoi(tokens[2]), value)){
+                    response << "+OK\r\n";
+                }
+                else{
+                    response << "-Error: LSET failed\r\n";
+                }
             }
-            else{
-                response << "-Error: LSET failed\r\n";
+            catch(const std::exception& e){
+                response << "-Error: Invalid Index\r\n";
             }
         }
     }
     else if(cmd == "LGET"){
         if(tokens.size() < 2){
-            response << "-Error: LSET requires a key";
+            response << "-Error: LGET requires a key";
         }
         else{
             auto elements = db.lget(tokens[1]);
@@ -337,7 +347,7 @@ std::string RedisCommandHandler::processCommand(const std::string& commandline) 
     }
     else if(cmd == "HKEYS"){
         if(tokens.size() < 2){
-            response << "-Error: HKEYS requires a key=\r\n";
+            response << "-Error: HKEYS requires a key\r\n";
         }
         else{
             auto allHKeys = db.hkeys(tokens[1]);
