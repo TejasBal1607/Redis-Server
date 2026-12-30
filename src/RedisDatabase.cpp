@@ -255,16 +255,10 @@ int RedisDatabase::lrem(const std::string& key, int count, const std::string& va
         }
     }
     else{
-        for(auto riter = list.rbegin(); riter != list.rend() && removed < -count; ){
-            if(*riter == value){
-                auto fwd_iter = riter.base();
-                --fwd_iter;
-                fwd_iter = list.erase(fwd_iter);
+        for (int i = static_cast<int>(list.size()) - 1; i >= 0 && removed < -count; --i) {
+            if (list[i] == value) {
+                list.erase(list.begin() + i);
                 removed++;
-                riter = std::reverse_iterator<std::vector<std::string>::iterator>(fwd_iter);
-            }
-            else{
-                ++riter;
             }
         }
     }
