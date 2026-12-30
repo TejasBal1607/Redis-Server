@@ -1,6 +1,6 @@
-##1. MASTER ARCHITECTURE
-```mermaid
+## 1. Master Architecture
 
+```mermaid
 flowchart TB
     subgraph EXT["External World (Clients and Hardware)"]
         CLI["redis-cli or nc Client"]
@@ -90,7 +90,11 @@ flowchart TB
 
     D4 <-->|"ifstream / ofstream"| VFS
     VFS <--> RDB
+```
 
+## 2. Concurrent Execution Flow (3 Threads + `SIGINT`)
+
+```mermaid
 sequenceDiagram
     participant Main as Main Thread
     participant OS as OS Kernel and Disk
@@ -145,7 +149,11 @@ sequenceDiagram
     Main->>DB: signalHandler calls shutdown, atomic running = false, dump to Disk
     Main->>OS: close(server_socket) then exit(2)
     Note over Main,Pers: exit(2) kills all threads immediately, bypassing t.join() in run()
+```
 
+## 3. Single Request Data Flow & Mutex Gate (`GET city`)
+
+```mermaid
 flowchart TD
     A["redis-cli sends GET city<br/>as *2 CRLF $3 CRLF GET CRLF $4 CRLF city CRLF<br/>over TCP port 6379 to NIC"] --> B["OS Kernel TCP Receive Buffer (fd 4)"]
     B --> C["recv(client_socket, buffer, 1023, 0)<br/>copies to Worker Stack buffer and request string"]
@@ -174,3 +182,5 @@ flowchart TD
     U --> V
     V --> W["Kernel packetizes and sends via NIC<br/>redis-cli prints Patiala or (nil)"]
 ```
+
+*(Note: `CRLF` in the diagram above represents `\r\n`.)*
