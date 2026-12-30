@@ -2,3 +2,5 @@
 my_redis
 build/
 *.my_rdb
+*.png
+*.svg
